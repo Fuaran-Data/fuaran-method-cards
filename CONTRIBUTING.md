@@ -10,8 +10,8 @@ is to open an issue describing the problem before writing code.
   `card-fixtures/` in one commit, and a test holds that the three agree.
 - **A card binds by citation.** It never restates a kernel's exactness, a routine's definition hash
   or a result's method field; it names them.
-- **No new dependencies without a decision.** `FSharp.Core` and `Fable.Core` today; see
-  DECISIONS.md D2 for what may be added and why.
+- **No new dependencies without a decision.** The current set is the one `README.md` and
+  `DECISIONS.md` record; D2 says what may be added and why.
 - **Fable-clean.** The prompt fragment and the validator run in a browser host; the gate compiles
   the library under Fable on every pass.
 - **No private names.** Nothing in this repository, or in a commit message, names a consumer, a
