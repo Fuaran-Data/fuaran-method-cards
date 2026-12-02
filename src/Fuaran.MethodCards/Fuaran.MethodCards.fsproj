@@ -12,6 +12,15 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="Specification.fs" />
+    <Compile Include="Card.fs" />
+    <Compile Include="Wire.fs" />
+    <Compile Include="CardCodec.fs" />
+    <Compile Include="Rules.fs" />
+    <Compile Include="ToolDefinition.fs" />
+    <Compile Include="PromptFragment.fs" />
+    <Compile Include="Validator.fs" />
+    <Compile Include="ResultEnvelope.fs" />
+    <Compile Include="Corpus.fs" />
   </ItemGroup>
   <ItemGroup>
     <None Include="..\..\README.md" Pack="true" PackagePath="\" />
@@ -20,5 +29,8 @@
   <ItemGroup>
     <PackageReference Include="FSharp.Core" />
     <PackageReference Include="Fable.Core" />
+    <PackageReference Include="Fuaran.Core.Wire" />
+    <PackageReference Include="Fuaran.Core.ContentAddress" />
+    <PackageReference Include="Fuaran.Facts" />
   </ItemGroup>
 </Project>

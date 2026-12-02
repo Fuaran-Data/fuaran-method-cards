@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Fuaran-Data/fuaran-method-cards/schemas/v1/meaning.schema.json",
+  "title": "Meaning",
+  "description": "Part 2 (METHOD_CARD.md §4): what the method does, for a reader who is not a statistician.",
+  "type": "object",
+  "properties": {
+    "summary": {
+      "type": "string",
+      "minLength": 1
+    },
+    "answers": {
+      "type": "string",
+      "minLength": 1
+    },
+    "assumes": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    }
+  },
+  "required": [
+    "summary",
+    "answers",
+    "assumes"
+  ],
+  "additionalProperties": false
+}

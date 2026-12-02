@@ -1,0 +1,115 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Fuaran-Data/fuaran-method-cards/schemas/v1/outputs.schema.json",
+  "title": "Outputs",
+  "description": "Part 5 (METHOD_CARD.md §7): the result tables, the diagnostics with their healthy ranges, and the warnings.",
+  "type": "object",
+  "properties": {
+    "tables": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "meaning": {
+            "type": "string",
+            "minLength": 1
+          },
+          "columns": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "meaning": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": [
+                "name",
+                "meaning"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "name",
+          "meaning",
+          "columns"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "diagnostics": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "meaning": {
+            "type": "string",
+            "minLength": 1
+          },
+          "healthy": {
+            "type": "string",
+            "minLength": 1
+          },
+          "bands": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "atLeast": {
+                  "type": "number"
+                },
+                "reads": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "healthy": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "atLeast",
+                "reads",
+                "healthy"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "name",
+          "meaning",
+          "healthy"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "warnings": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    }
+  },
+  "required": [
+    "tables",
+    "diagnostics",
+    "warnings"
+  ],
+  "additionalProperties": false
+}

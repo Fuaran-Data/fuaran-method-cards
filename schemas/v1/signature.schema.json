@@ -1,0 +1,243 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Fuaran-Data/fuaran-method-cards/schemas/v1/signature.schema.json",
+  "title": "Signature",
+  "description": "Part 4 (METHOD_CARD.md §6): how the method is called: its arguments, its data contract and its evaluator's refusals.",
+  "type": "object",
+  "properties": {
+    "toolName": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]{0,63}$"
+    },
+    "parameters": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/parameter"
+      }
+    },
+    "roles": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "role": {
+            "enum": [
+              "features",
+              "weight",
+              "group",
+              "id",
+              "wave"
+            ]
+          },
+          "meaning": {
+            "type": "string",
+            "minLength": 1
+          },
+          "required": {
+            "type": "boolean"
+          },
+          "many": {
+            "type": "boolean"
+          },
+          "levels": {
+            "type": "array",
+            "items": {
+              "enum": [
+                "numeric",
+                "ordinal",
+                "nominal",
+                "binary"
+              ]
+            }
+          }
+        },
+        "required": [
+          "role",
+          "meaning",
+          "required",
+          "many"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "seed": {
+      "type": "string",
+      "pattern": "^[a-z][A-Za-z0-9]*$"
+    },
+    "refusals": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "pattern": "^[A-Z][A-Za-z0-9]*$"
+          },
+          "statement": {
+            "type": "string",
+            "minLength": 1
+          },
+          "remedy": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "name",
+          "statement",
+          "remedy"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "toolName",
+    "parameters",
+    "roles",
+    "refusals"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "parameter": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string",
+              "pattern": "^[a-z][A-Za-z0-9]*$"
+            },
+            "meaning": {
+              "type": "string",
+              "minLength": 1
+            },
+            "type": {
+              "const": "integer"
+            },
+            "minimum": {
+              "type": "integer"
+            },
+            "maximum": {
+              "type": "integer"
+            },
+            "required": {
+              "type": "boolean"
+            },
+            "default": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "name",
+            "meaning",
+            "type",
+            "required"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string",
+              "pattern": "^[a-z][A-Za-z0-9]*$"
+            },
+            "meaning": {
+              "type": "string",
+              "minLength": 1
+            },
+            "type": {
+              "const": "number"
+            },
+            "minimum": {
+              "type": "number"
+            },
+            "maximum": {
+              "type": "number"
+            },
+            "required": {
+              "type": "boolean"
+            },
+            "default": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "name",
+            "meaning",
+            "type",
+            "required"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string",
+              "pattern": "^[a-z][A-Za-z0-9]*$"
+            },
+            "meaning": {
+              "type": "string",
+              "minLength": 1
+            },
+            "type": {
+              "const": "boolean"
+            },
+            "required": {
+              "type": "boolean"
+            },
+            "default": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "name",
+            "meaning",
+            "type",
+            "required"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string",
+              "pattern": "^[a-z][A-Za-z0-9]*$"
+            },
+            "meaning": {
+              "type": "string",
+              "minLength": 1
+            },
+            "type": {
+              "const": "string"
+            },
+            "admissible": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": {
+              "type": "boolean"
+            },
+            "default": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "name",
+            "meaning",
+            "type",
+            "required"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    }
+  }
+}

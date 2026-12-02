@@ -3,11 +3,8 @@
 
 namespace Fuaran.MethodCards
 
-/// The specification's identity: the one name every artefact of this package validates under.
-///
-/// The card type, its codec and hash, and the four generators (tool definition, prompt fragment,
-/// validator, result envelope) are written against `METHOD_CARD.md` and the schemas under
-/// `schemas/v1/`; this module is the baseline they are added to.
+/// The specification's identity: the one name every artefact of this package validates under
+/// (`METHOD_CARD.md` §2.1), and the eight parts in the order the text states them.
 [<RequireQualifiedAccess>]
 module Specification =
 

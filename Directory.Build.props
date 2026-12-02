@@ -16,5 +16,9 @@
     <PackageProjectUrl>https://github.com/Fuaran-Data/fuaran-method-cards</PackageProjectUrl>
     <RepositoryUrl>https://github.com/Fuaran-Data/fuaran-method-cards</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
+    <!-- One version property per producing repository (DECISIONS.md D6): the public spine packages move
+         together, and the Fact package on its own line. Each is a version nuget.org serves. -->
+    <FuaranCoreVersion>0.46.0</FuaranCoreVersion>
+    <FuaranFactsVersion>0.3.0</FuaranFactsVersion>
   </PropertyGroup>
 </Project>

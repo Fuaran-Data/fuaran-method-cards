@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Fuaran-Data/fuaran-method-cards/schemas/v1/presentation.schema.json",
+  "title": "Presentation",
+  "description": "Part 7 (METHOD_CARD.md §9): the default blocks and the base card.",
+  "type": "object",
+  "properties": {
+    "blocks": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "baseCard": {
+      "type": "string",
+      "minLength": 1
+    }
+  },
+  "required": [
+    "blocks"
+  ],
+  "additionalProperties": false
+}

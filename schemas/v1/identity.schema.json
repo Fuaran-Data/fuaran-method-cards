@@ -1,0 +1,53 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Fuaran-Data/fuaran-method-cards/schemas/v1/identity.schema.json",
+  "title": "Identity",
+  "description": "Part 1 (METHOD_CARD.md §3): which method, and the definition it binds to.",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9._-]*$"
+    },
+    "version": {
+      "type": "string",
+      "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"
+    },
+    "definitionHash": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "binding": {
+      "enum": [
+        "kernel",
+        "routine"
+      ]
+    },
+    "package": {
+      "type": "string",
+      "minLength": 1
+    },
+    "determinism": {
+      "enum": [
+        "Pinned",
+        "SeededReplayable",
+        "HostRounded"
+      ]
+    },
+    "exactness": {
+      "enum": [
+        "Pinned",
+        "HostRounded"
+      ]
+    }
+  },
+  "required": [
+    "id",
+    "version",
+    "definitionHash",
+    "binding",
+    "package",
+    "determinism"
+  ],
+  "additionalProperties": false
+}

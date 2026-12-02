@@ -1,0 +1,55 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Fuaran-Data/fuaran-method-cards/schemas/v1/prompt-fragment.schema.json",
+  "title": "Prompt-fragment entry",
+  "description": "Generator 2 (METHOD_CARD.md §13.2): a card's entry in the method profile.",
+  "type": "object",
+  "properties": {
+    "family": {
+      "const": "method-card/v1"
+    },
+    "kind": {
+      "const": "promptFragment"
+    },
+    "card": {
+      "$ref": "refusal.schema.json#/$defs/cardRef"
+    },
+    "tool": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]{0,63}$"
+    },
+    "budget": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "omitted": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "answers",
+          "assumes",
+          "appliesWhen",
+          "doesNotApply",
+          "choice",
+          "rules",
+          "say",
+          "neverSay"
+        ]
+      }
+    },
+    "text": {
+      "type": "string",
+      "minLength": 1
+    }
+  },
+  "required": [
+    "family",
+    "kind",
+    "card",
+    "tool",
+    "budget",
+    "omitted",
+    "text"
+  ],
+  "additionalProperties": false
+}

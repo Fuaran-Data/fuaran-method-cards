@@ -16,24 +16,44 @@ be said and what must not be claimed), **presentation** (the default blocks and 
 method; from it this library generates the method's **tool definition**, its **prompt fragment**,
 its **call validator** and its **result envelope**. No card, no tool.
 
-F# 10 / .NET 10. `FSharp.Core` at runtime, with `Fable.Core` so the prompt fragment and the validator
-compile for a browser host. Apache-2.0.
+F# 10 / .NET 10, Fable-clean: the prompt fragment and the validator run in a browser host. The library
+takes `FSharp.Core`, `Fable.Core`, the public wire and content-address packages (`Fuaran.Core.Wire`,
+`Fuaran.Core.ContentAddress`) and the public Fact package (`Fuaran.Facts`), and nothing else.
+Apache-2.0.
 
 ## Status
 
-Cut 2026-11-09 as a baseline: the gate, the tool pins, the schema manifest and the corpus directory
-are in place; the normative text (`METHOD_CARD.md`), the schemas under `schemas/v1/`, the library's
-card type, codec, hash and four generators, and the corpus under `card-fixtures/` follow. Nothing is
-published until they are in and a `v*` tag is pushed ([STABILITY.md](STABILITY.md)).
+The normative text ([METHOD_CARD.md](METHOD_CARD.md)), the schemas under `schemas/v1/`, the library's
+card type, codec, hash and four generators, and the corpus under `card-fixtures/` are in. The first
+version is the draft slot `0.1.0`; nothing is published until a `v*` tag is pushed
+([STABILITY.md](STABILITY.md)).
+
+## Using it
+
+```fsharp
+open Fuaran.MethodCards
+
+match CardHash.ofText cardJson with
+| Error refusals -> ()                                   // Malformed or CardInvalid, each with its path
+| Ok(card, hash) ->
+    let tool = ToolDefinition.generate card              // name, description, input schema
+    let entry = PromptFragment.generate card             // the method profile entry
+    let verdict = Validator.validate card profile call   // Ok resolved call, or every refusal by name
+    let envelope = ResultEnvelope.generate card run      // the outputs, their one method, the reading rules
+    ()
+```
+
+Every artefact is a wire value; `Wire.writeFile` gives its canonical text.
 
 ## Layout
 
 ```
-METHOD_CARD.md                  the normative text (to come)
+METHOD_CARD.md                  the normative text
 schemas/v1/                     one JSON schema per family, named by manifest.json
 card-fixtures/                  the corpus: one directory per card with its generated artefacts
-src/Fuaran.MethodCards/         the library
-tests/Fuaran.MethodCards.Tests/ the Expecto suite: schema validation, corpus byte-equality
+src/Fuaran.MethodCards/         the library: the card, its codec and hash, the four generators
+tests/Fuaran.MethodCards.Tests/ the Expecto suite: the rules, the generators, schema validation,
+                                corpus byte-equality
 gates/                          the publication-boundary sweep and its hashed term list
 ```
 
@@ -52,8 +72,9 @@ browser host), then the publication-boundary sweep over every tracked file and e
 A card binds to the thing it describes by reference and never restates it: a registered routine's
 identity (id, version, definition hash), a kernel's exactness, a result's method field, the content
 address its hash is computed through. This repository depends on none of the packages that ship
-cards or consume them; they take it. The library will take at most the public wire and
-content-address packages it cites and the public Fact package for the result envelope.
+cards or consume them; they take it. The library takes the public wire and content-address
+packages it cites and the public Fact package for the result envelope, and nothing else
+([METHOD_CARD.md](METHOD_CARD.md) §11, DECISIONS.md D6).
 
 ## Licence
 

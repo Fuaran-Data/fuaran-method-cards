@@ -1,0 +1,48 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Fuaran-Data/fuaran-method-cards/schemas/v1/card.schema.json",
+  "title": "Method card",
+  "description": "A method card (METHOD_CARD.md §2): the family, then the eight parts in order.",
+  "type": "object",
+  "properties": {
+    "family": {
+      "const": "method-card/v1"
+    },
+    "identity": {
+      "$ref": "identity.schema.json"
+    },
+    "meaning": {
+      "$ref": "meaning.schema.json"
+    },
+    "applicability": {
+      "$ref": "applicability.schema.json"
+    },
+    "signature": {
+      "$ref": "signature.schema.json"
+    },
+    "outputs": {
+      "$ref": "outputs.schema.json"
+    },
+    "interpretation": {
+      "$ref": "interpretation.schema.json"
+    },
+    "presentation": {
+      "$ref": "presentation.schema.json"
+    },
+    "examples": {
+      "$ref": "examples.schema.json"
+    }
+  },
+  "required": [
+    "family",
+    "identity",
+    "meaning",
+    "applicability",
+    "signature",
+    "outputs",
+    "interpretation",
+    "presentation",
+    "examples"
+  ],
+  "additionalProperties": false
+}

@@ -1,0 +1,211 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Fuaran-Data/fuaran-method-cards/schemas/v1/result-envelope.schema.json",
+  "title": "Result envelope",
+  "description": "Generator 4 (METHOD_CARD.md §13.4): a run's results, each output carrying the card identity, the parameter hash and the data's vintage as its method.",
+  "type": "object",
+  "properties": {
+    "family": {
+      "const": "method-card/v1"
+    },
+    "kind": {
+      "const": "resultEnvelope"
+    },
+    "card": {
+      "$ref": "refusal.schema.json#/$defs/cardRef"
+    },
+    "method": {
+      "type": "object",
+      "properties": {
+        "operation": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9._-]*$"
+        },
+        "version": {
+          "type": "string",
+          "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"
+        },
+        "card": {
+          "type": "string",
+          "pattern": "^sha256:[0-9a-f]{64}$"
+        },
+        "paramHash": {
+          "type": "string",
+          "pattern": "^sha256:[0-9a-f]{64}$"
+        },
+        "vintage": {
+          "type": "string",
+          "pattern": "^[a-z0-9]+:([0-9a-f]{2}){16,}$"
+        },
+        "fact": {
+          "type": "object",
+          "properties": {
+            "method": {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "const": "computed"
+                },
+                "operation": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "version": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "paramHash": {
+                  "type": "string",
+                  "pattern": "^sha256:[0-9a-f]{64}$"
+                }
+              },
+              "required": [
+                "kind",
+                "operation",
+                "version",
+                "paramHash"
+              ],
+              "additionalProperties": false
+            },
+            "inputHashes": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "minItems": 1
+            }
+          },
+          "required": [
+            "method",
+            "inputHashes"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "operation",
+        "version",
+        "card",
+        "paramHash",
+        "vintage",
+        "fact"
+      ],
+      "additionalProperties": false
+    },
+    "determinism": {
+      "enum": [
+        "Pinned",
+        "SeededReplayable",
+        "HostRounded"
+      ]
+    },
+    "call": {
+      "$ref": "validation.schema.json#/$defs/resolvedCall"
+    },
+    "tables": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "kind": {
+            "type": "string",
+            "pattern": "^[a-z][A-Za-z0-9]*$"
+          },
+          "columns": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": {
+                "type": [
+                  "string",
+                  "integer",
+                  "number",
+                  "boolean"
+                ]
+              }
+            }
+          }
+        },
+        "required": [
+          "name",
+          "kind",
+          "columns",
+          "rows"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "diagnostics": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "kind": {
+            "type": "string",
+            "pattern": "^[a-z][A-Za-z0-9]*$"
+          },
+          "value": {
+            "type": "number"
+          },
+          "healthy": {
+            "type": "string",
+            "minLength": 1
+          },
+          "reads": {
+            "type": "string",
+            "minLength": 1
+          },
+          "withinHealthy": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "name",
+          "kind",
+          "value",
+          "healthy"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "warnings": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "interpretation": {
+      "$ref": "interpretation.schema.json"
+    }
+  },
+  "required": [
+    "family",
+    "kind",
+    "card",
+    "method",
+    "determinism",
+    "call",
+    "tables",
+    "diagnostics",
+    "warnings",
+    "interpretation"
+  ],
+  "additionalProperties": false
+}

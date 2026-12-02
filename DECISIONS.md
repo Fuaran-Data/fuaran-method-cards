@@ -3,6 +3,73 @@
 Design decisions that shaped `Fuaran.MethodCards`, newest first, with the reasoning that would have
 to change for them to be revisited.
 
+## 2026-12-02 — D6: the normative text, the hash through the public content address, the four generators, and binding by citation
+
+**The specification.** `METHOD_CARD.md` states the card in eight parts with their encodings, under the
+family `method-card/v1`; `schemas/v1/` holds one JSON Schema per part, per generated artefact, for the
+validator's verdicts and for the refusal, named by `manifest.json`; `card-fixtures/` holds one card per
+determinism class (`Pinned`, `SeededReplayable`, `HostRounded`), the worked example being a k-means card
+over generic data. The package keeps the name `Fuaran.MethodCards` and stays on the draft slot `0.1.0`.
+
+**The frame cited, not restated: the public wire and content-address packages.** A card is a wire value
+(`JVal`), read by the public wire package's strict reader and written by its canonical writer under the
+`v2` encoding profile: members in declaration order, no whitespace. A card's hash is
+`ContentAddress.ofValue v2` over that value — the one implementation of a content address — and the text
+says only what it is, never how SHA-256 or the escape rules work; the suite cross-checks it against an
+independent SHA-256 of the canonical bytes. A call's parameter hash is the same address over the resolved
+call, so two calls that differ only by an argument left to its default, or by member order, are one call.
+Declaration order rather than sorted members, because the order the text states the parts in is the
+order a reader meets them, and the writer that keeps it is already the public profile.
+
+**Dependencies added, all from nuget.org, all Fable-clean and shipping their sources for a Fable
+consumer** (D2 named them as the only admissible additions): `Fuaran.Core.Wire` and
+`Fuaran.Core.ContentAddress` at 0.46.0, one version property for the producing repository
+(`FuaranCoreVersion`); and `Fuaran.Facts` at 0.3.0 (`FuaranFactsVersion`), so that a result envelope's
+Fact projection is the Fact package's own `MethodRef.Computed` and `Evidence`, and a vintage is checked
+by its `InputHash.isContentHash`. Each pin is a version the registry serves; the Fact package depends on
+the same spine version.
+
+**Identity is shared with a routine registry by construction.** A card with `binding: routine` carries
+the registration's `(id, version, definitionHash)` as its identity part, read from the registration;
+the registration's validation record, status and derivation stay in the registry. The card adds the
+meaning and the reading rules the registry leaves opaque. Nothing here depends on a registry.
+
+**A kernel's exactness is carried, not re-derived.** `exactness` holds a kernel registry's own class,
+`Pinned` or `HostRounded`, and a card's determinism may not claim more than it. `SeededReplayable` is a
+determinism class of the method above its kernels — stochastic, replayed from the seed the call names —
+not a third exactness; a seeded card names a required integer seed argument.
+
+**How a method tool registry consumes cards.** One tool per registered card: the tool definition is
+generated from the card, the method profile is the registered cards' prompt fragments, so the profile is
+also the tool list; every call passes the validator before the method runs; the result returns as the
+result envelope. The examples are left to a describe surface and never enter the prompt.
+
+**An output's kind is carried by name.** Every output is recorded as `fact` — bound to the Fact package
+as above — or as a quantity of a kind the host declares, by name. The generator checks the name's
+spelling, not that the kind exists: a quantity reference kind is the host's, and this package binds to
+none it cannot cite.
+
+**Not a cohort member, on the Fact package's reasoning.** The package versions on its own line: a
+specification's version says when the specification changed. It takes the spine packages as any
+consumer does, by a pin, and does not move when they do (D4 stands).
+
+**The suite validates the schemas with its own validator, for exactly the keywords the schemas use.** A
+JSON Schema library would be a test dependency for a check this small; the suite instead implements the
+keywords used (`type`, `properties`, `required`, `additionalProperties`, `items`, `enum`, `const`,
+`minimum`, `maximum`, `minLength`, `minItems`, `pattern`, `$ref`, `$defs`, `oneOf`) and refuses any schema
+that uses another, so an unimplemented keyword cannot read as a pass. It also holds that the schemas and
+the codec refuse the same broken cards.
+
+**The Fable leg compiles; it does not yet compare values across hosts.** The library, its three package
+dependencies included, compiles under Fable on every pass (D5). Running the generated JavaScript and
+comparing its output with the .NET corpus needs a JavaScript runtime stage in the gate, which is a change
+to `run.ps1` this landing does not make; until it is made, cross-host agreement rests on the canonical
+writer's and the content address's own cross-host conformance.
+
+**The prompt fragment's size.** 1600 UTF-16 code units by default, a unit both hosts count alike; the
+header and the describe line are always kept, and the other sections are kept in a declared priority
+while they fit, the omitted ones named in the entry.
+
 ## 2026-11-09 — D5: the Fable leg is a gate stage from the first commit
 
 The prompt fragment and the validator run in a browser host, so the library must compile under Fable,

@@ -1,5 +1,62 @@
 {
   "family": "method-card/v1",
-  "_": "Every schema of the family, by file, in the order the normative text (METHOD_CARD.md) introduces them: the card, its eight parts, the generated tool definition, the prompt-fragment entry, the refusal and the result envelope. The list is filled as the text is written; the gate holds that every file named here exists.",
-  "schemas": []
+  "_": "Every schema of the family, by file, in the order the normative text (METHOD_CARD.md) introduces them: the card, its eight parts, the generated tool definition, the prompt-fragment entry, the validator's verdicts, the refusal and the result envelope. The gate holds that every file named here exists, parses, uses only the keywords the suite's validator implements, and that every corpus file validates against the schema its kind names.",
+  "schemas": [
+    {
+      "name": "card",
+      "file": "card.schema.json"
+    },
+    {
+      "name": "identity",
+      "file": "identity.schema.json"
+    },
+    {
+      "name": "meaning",
+      "file": "meaning.schema.json"
+    },
+    {
+      "name": "applicability",
+      "file": "applicability.schema.json"
+    },
+    {
+      "name": "signature",
+      "file": "signature.schema.json"
+    },
+    {
+      "name": "outputs",
+      "file": "outputs.schema.json"
+    },
+    {
+      "name": "interpretation",
+      "file": "interpretation.schema.json"
+    },
+    {
+      "name": "presentation",
+      "file": "presentation.schema.json"
+    },
+    {
+      "name": "examples",
+      "file": "examples.schema.json"
+    },
+    {
+      "name": "toolDefinition",
+      "file": "tool-definition.schema.json"
+    },
+    {
+      "name": "promptFragment",
+      "file": "prompt-fragment.schema.json"
+    },
+    {
+      "name": "validation",
+      "file": "validation.schema.json"
+    },
+    {
+      "name": "refusal",
+      "file": "refusal.schema.json"
+    },
+    {
+      "name": "resultEnvelope",
+      "file": "result-envelope.schema.json"
+    }
+  ]
 }

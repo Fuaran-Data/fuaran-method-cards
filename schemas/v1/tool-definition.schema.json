@@ -1,0 +1,63 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Fuaran-Data/fuaran-method-cards/schemas/v1/tool-definition.schema.json",
+  "title": "Tool definition",
+  "description": "Generator 1 (METHOD_CARD.md §13.1): the tool a card becomes.",
+  "type": "object",
+  "properties": {
+    "family": {
+      "const": "method-card/v1"
+    },
+    "kind": {
+      "const": "toolDefinition"
+    },
+    "card": {
+      "$ref": "refusal.schema.json#/$defs/cardRef"
+    },
+    "name": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]{0,63}$"
+    },
+    "description": {
+      "type": "string",
+      "minLength": 1
+    },
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "object"
+        },
+        "properties": {
+          "type": "object"
+        },
+        "required": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "additionalProperties": {
+          "const": false
+        }
+      },
+      "required": [
+        "type",
+        "properties",
+        "required",
+        "additionalProperties"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "family",
+    "kind",
+    "card",
+    "name",
+    "description",
+    "inputSchema"
+  ],
+  "additionalProperties": false
+}
