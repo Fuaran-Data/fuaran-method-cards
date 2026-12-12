@@ -1,4 +1,4 @@
-#Requires -Version 7.0
+﻿#Requires -Version 7.0
 <#
 .SYNOPSIS
     Publication-boundary sweep: this repository names nothing a reader outside it cannot see.
@@ -72,8 +72,18 @@ $clear = @(
     @{ Id = 'work-item-ref'; Regex = [regex]::new('(?<![\w#])[a-z][a-z0-9-]*#\d+\b', 'IgnoreCase')
         Why = 'a work-item reference: it names a planning surface and resolves nowhere outside it'
     }
+    @{ Id = 'phase-ref'; Regex = [regex]::new('\bphase[-\s]+\d+\b', 'IgnoreCase')
+        Why = 'a numbered phase reference: it names a planning surface and resolves nowhere outside it'
+    }
     @{ Id = 'developer-path'; Regex = [regex]::new('[A-Za-z]:[\\/](repos|Users)[\\/]')
         Why = 'an absolute path from a developer machine'
+    }
+)
+
+# Carried HISTORY exceptions: already-published commit messages cannot be edited in an ordinary change.
+$carriedHistory = @(
+    @{ Commit = 'c3644d37c'; Id = 'phase-ref'
+        Reason = 'already-published merge commit message predating the phase-ref rule; a pushed message is not rewritten'
     }
 )
 
@@ -135,17 +145,35 @@ foreach ($rel in $tracked) {
 }
 
 $commitsSwept = 0
+$carriedHits = @{}
 foreach ($c in $messages) {
     $parts = $c -split "`u{1f}", 2
     if ($parts.Count -lt 2) { continue }
     $commitsSwept++
     $short = $parts[0].Trim().Substring(0, 9)
-    foreach ($h in (Find-Hits "commit $short" ($parts[1] -split "`n"))) { $all.Add($h) }
+    foreach ($h in (Find-Hits "commit $short" ($parts[1] -split "`n"))) {
+        $matchedCarry = $carriedHistory | Where-Object { $_.Commit -eq $short -and $_.Id -eq $h.Id } | Select-Object -First 1
+        if ($null -ne $matchedCarry) {
+            $key = "$short|$($h.Id)"
+            if (-not $carriedHits.ContainsKey($key)) { $carriedHits[$key] = 0 }
+            $carriedHits[$key]++
+            continue
+        }
+        $all.Add($h)
+    }
 }
 
 Write-Host ''
 Write-Host '=== Publication boundary =====================================================' -ForegroundColor Cyan
 Write-Host ("  $($banned.Count) hashed terms + $($clear.Count) clear patterns over $scanned tracked file(s) and $commitsSwept commit message(s).")
+if ($carriedHistory.Count -gt 0 -and -not $SkipHistory) {
+    Write-Host ("  CARRIED HISTORY EXCEPTIONS ($($carriedHistory.Count)):") -ForegroundColor Yellow
+    foreach ($e in $carriedHistory) {
+        $key = "$($e.Commit)|$($e.Id)"
+        $count = if ($carriedHits.ContainsKey($key)) { $carriedHits[$key] } else { 0 }
+        Write-Host ("    commit $($e.Commit) [$($e.Id)] x$count : $($e.Reason)") -ForegroundColor Yellow
+    }
+}
 
 if ($all.Count -gt 0) {
     Write-Host "  VIOLATIONS ($($all.Count)):" -ForegroundColor Red
