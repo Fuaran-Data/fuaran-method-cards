@@ -56,6 +56,23 @@ module Validator =
                   )
               ) ]
 
+    let private checkProfile (at: string) (p: DataProfile) : Refusal list =
+        [ if p.Rows < 0 then
+              yield fault (at + ".rows") "row count must be non-negative"
+          for i, c in List.indexed p.Columns do
+              let cat = at + ".columns[" + string i + "]"
+
+              if c.Name.Length = 0 then
+                  yield fault (cat + ".name") "expected a non-empty string"
+
+              if c.MissingPercent < 0 || c.MissingPercent > 100 then
+                  yield fault (cat + ".missingPercent") "missingPercent must be between 0 and 100"
+          yield!
+              p.Columns
+              |> List.countBy (fun c -> c.Name)
+              |> List.filter (fun (_, n) -> n > 1)
+              |> List.map (fun (name, _) -> fault (at + ".columns") ("column '" + name + "' appears more than once")) ]
+
     let decodeProfile (at: string) (v: JVal) : DataProfile Read =
         members at [ "rows"; "columns" ] v
         |> Result.bind (fun m ->
@@ -83,7 +100,12 @@ module Validator =
                 required at m "columns" |> Result.bind (listOf (at + ".columns") column)
 
             match rows, columns with
-            | Ok r, Ok c -> Ok { Rows = r; Columns = c }
+            | Ok r, Ok c ->
+                let profile = { Rows = r; Columns = c }
+
+                match checkProfile at profile with
+                | [] -> Ok profile
+                | fs -> Error fs
             | _ -> Error(errorsOf rows @ errorsOf columns))
 
     // ─── the resolved call's wire ──────────────────────────────────────────────────────────────
@@ -178,6 +200,12 @@ module Validator =
     let private arguments (card: Card) (given: (string * JVal) list) =
         let declared = card.Signature.Parameters |> List.map (fun p -> p.Name)
 
+        let repeated =
+            given
+            |> List.countBy fst
+            |> List.filter (fun (_, n) -> n > 1)
+            |> List.map (fun (k, _) -> fault ("call." + k) ("'" + k + "' appears more than once"))
+
         let unknown =
             given
             |> List.map fst
@@ -219,7 +247,7 @@ module Validator =
                 | Ok x -> x
                 | Error _ -> None)
 
-        args, unknown @ faults
+        args, repeated @ unknown @ faults
 
     let private roles (card: Card) (profile: DataProfile) (given: JVal option) =
         let specs = card.Signature.Roles
@@ -237,6 +265,12 @@ module Validator =
         | None -> [], specs |> List.filter (fun s -> s.Required) |> List.map missing
         | Some(JObj bound) ->
             let declared = specs |> List.map (fun s -> CardCodec.roleName s.Role)
+
+            let repeated =
+                bound
+                |> List.countBy fst
+                |> List.filter (fun (_, n) -> n > 1)
+                |> List.map (fun (k, _) -> fault ("call.roles." + k) ("'" + k + "' appears more than once"))
 
             let unknown =
                 bound
@@ -311,7 +345,7 @@ module Validator =
 
                             Some(spec.Role, cols), faults)
 
-            (each |> List.choose fst), unknown @ (each |> List.collect snd)
+            (each |> List.choose fst), repeated @ unknown @ (each |> List.collect snd)
         | Some other ->
             [],
             [ refuse
@@ -338,11 +372,11 @@ module Validator =
             | Some(Check.MinRows n) -> if profile.Rows < n then unmet () else None
             | Some(Check.MinRowsPer(p, f)) ->
                 match List.tryFind (fun (k, _) -> k = p) args with
-                | Some(_, JInt v) when profile.Rows < f * v -> unmet ()
+                | Some(_, JInt v) when int64 profile.Rows < int64 f * int64 v -> unmet ()
                 | _ -> None
             | Some(Check.MinColumns(role, n)) ->
                 match columnsOf role with
-                | Some cols when cols.Length < n -> unmet ()
+                | Some cols when (cols |> List.distinct).Length < n -> unmet ()
                 | _ -> None
             | Some(Check.MaxMissingPercent(role, pct)) ->
                 match columnsOf role with
@@ -354,14 +388,17 @@ module Validator =
                     unmet ()
                 | _ -> None)
 
-    let private judgement (card: Card) (given: (string * JVal) list) =
+    let private judgement (card: Card) (given: (string * JVal) list) (resolved: (string * JVal) list) =
         match card.Applicability.Choice with
         | Choice.Mechanical -> []
         | Choice.Judgement(p, e, c) ->
-            let has k =
-                given |> List.exists (fun (x, _) -> x = k)
+            let hasParam =
+                (resolved |> List.exists (fun (x, _) -> x = p))
+                || (given |> List.exists (fun (x, _) -> x = p))
 
-            if has p && not (has e) then
+            let hasEvidence = resolved |> List.exists (fun (x, _) -> x = e)
+
+            if hasParam && not hasEvidence then
                 [ refuse c.Name (c.Statement + "; " + c.Remedy) ("call." + p) ]
             else
                 []
@@ -370,18 +407,19 @@ module Validator =
     let validate (card: Card) (profile: DataProfile) (call: JVal) : Result<ResolvedCall, Refusal list> =
         match call with
         | JObj given ->
+            let profileFaults = checkProfile "data" profile
             let args, argFaults = arguments card given
 
             let bound, roleFaults =
                 roles card profile (given |> List.tryFind (fun (k, _) -> k = "roles") |> Option.map snd)
 
             let dataFaults =
-                if argFaults.IsEmpty && roleFaults.IsEmpty then
+                if profileFaults.IsEmpty && argFaults.IsEmpty && roleFaults.IsEmpty then
                     preconditions card profile args bound
                 else
                     []
 
-            match argFaults @ roleFaults @ dataFaults @ judgement card given with
+            match profileFaults @ argFaults @ roleFaults @ dataFaults @ judgement card given args with
             | [] -> Ok { Arguments = args; Roles = bound }
             | faults -> Error faults
         | other -> Error [ refuse "ArgumentMistyped" ("a call is an object of arguments, not " + kind other) "call" ]

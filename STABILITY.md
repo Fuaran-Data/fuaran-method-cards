@@ -26,5 +26,6 @@ The specification's version is the package's version: a card names the family it
 
 ## Fable cleanliness
 
-The library compiles under Fable on every gate pass (DECISIONS.md D5). A version cut whose Fable leg is
-red is not released.
+The library compiles under Fable and its cross-host parity suite executes under Node on every gate
+pass, verifying corpus byte-equality and validator/rule parity across .NET and JavaScript
+(DECISIONS.md D5, D7). A version cut whose Fable/Node leg is red is not released.
