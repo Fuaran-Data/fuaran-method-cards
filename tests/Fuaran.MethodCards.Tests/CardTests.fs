@@ -9,6 +9,7 @@ open System.IO
 open System.Security.Cryptography
 open System.Text
 open Expecto
+open Fuaran.Core
 open Fuaran.MethodCards
 
 let private hashOf card = CardHash.ofCard card |> Repo.ok "hash"
@@ -225,10 +226,283 @@ let tests =
                         Interpretation =
                             { k.Interpretation with
                                 Say = [ "{k} groups; silhouette above 0.5." ] } },
-                    "card.interpretation.say[0]" ]
+                    "card.interpretation.say[0]"
+                    "an unclosed slot hiding a figure",
+                    { k with
+                        Interpretation =
+                            { k.Interpretation with
+                                Say = [ "{k} groups; {silhouette above 0.5." ] } },
+                    "card.interpretation.say[0]"
+                    "an unclosed slot without a figure",
+                    { k with
+                        Interpretation =
+                            { k.Interpretation with
+                                Say = [ "{k} groups; {silhouette" ] } },
+                    "card.interpretation.say[0]"
+                    "a judgement whose parameter and evidence are the same argument",
+                    { k with
+                        Applicability =
+                            { a with
+                                Choice =
+                                    match a.Choice with
+                                    | Choice.Judgement(_, _, c) -> Choice.Judgement("exploration", "exploration", c)
+                                    | other -> other } },
+                    "card.applicability.choice.evidence"
+                    "a default whose kind mismatches its integer parameter",
+                    { k with
+                        Signature =
+                            { s with
+                                Parameters =
+                                    s.Parameters
+                                    |> List.map (fun x ->
+                                        if x.Name = "restarts" then
+                                            { x with
+                                                Default = Some(DefaultValue.String "20") }
+                                        else
+                                            x) } },
+                    "card.signature.parameters[2].default"
+                    "a default whose kind mismatches its boolean parameter",
+                    { k with
+                        Signature =
+                            { s with
+                                Parameters =
+                                    s.Parameters
+                                    |> List.map (fun x ->
+                                        if x.Name = "standardise" then
+                                            { x with
+                                                Default = Some(DefaultValue.Integer 1) }
+                                        else
+                                            x) } },
+                    "card.signature.parameters[4].default"
+                    "an empty string default on a string parameter",
+                    { k with
+                        Signature =
+                            { s with
+                                Parameters =
+                                    s.Parameters
+                                    |> List.map (fun x ->
+                                        if x.Name = "exploration" then
+                                            { x with
+                                                Default = Some(DefaultValue.String "") }
+                                        else
+                                            x) } },
+                    "card.signature.parameters[1].default" ]
 
               Expect.isEmpty (brokenAt k) "the worked example is well formed"
 
               for what, card, at in cases do
                   Expect.contains (brokenAt card) at what
+          }
+
+          test "CardCodec.decodeParameter refuses an empty string default" {
+              let json =
+                  """{"name":"exploration","meaning":"note","type":"string","required":false,"default":""}"""
+
+              let v =
+                  match Wire.read json with
+                  | Ok x -> x
+                  | Error e -> failwith e
+
+              match CardCodec.decodeParameter "card.signature.parameters[0]" v with
+              | Ok _ -> failtest "empty string default was admitted"
+              | Error faults ->
+                  Expect.equal (faults |> List.map (fun f -> f.Name)) [ "Malformed" ] "refused as Malformed"
+
+                  Expect.equal
+                      (faults |> List.map (fun f -> f.At))
+                      [ "card.signature.parameters[0].default" ]
+                      "at default"
+          }
+
+          test "Validator refuses MinRowsPer overflow, duplicate columns, duplicate keys, and defaulted judgement" {
+              let k = Repo.kmeans ()
+
+              let profile =
+                  { Rows = 15
+                    Columns =
+                      [ { Name = "entity"
+                          Level = Level.Nominal
+                          MissingPercent = 0 }
+                        { Name = "item1"
+                          Level = Level.Numeric
+                          MissingPercent = 0 }
+                        { Name = "item2"
+                          Level = Level.Numeric
+                          MissingPercent = 0 } ] }
+
+              let validRoles =
+                  JObj [ "id", JStr "entity"; "features", JArr [ JStr "item1"; JStr "item2" ] ]
+
+              // (a) MinRowsPer 32-bit multiplication overflow: 5 * 500_000_000 overflows int32 to negative.
+              let unboundedK =
+                  { k with
+                      Signature =
+                          { k.Signature with
+                              Parameters =
+                                  k.Signature.Parameters
+                                  |> List.map (fun p ->
+                                      if p.Name = "k" then
+                                          { p with
+                                              Type = ParameterType.Integer(Some 2, None) }
+                                      else
+                                          p) } }
+
+              let overflowCall =
+                  JObj
+                      [ "k", JInt 500_000_000
+                        "exploration", JStr "checked"
+                        "seed", JInt 7
+                        "roles", validRoles ]
+
+              match Validator.validate unboundedK profile overflowCall with
+              | Ok _ -> failtest "MinRowsPer overflow bypassed row floor"
+              | Error faults -> Expect.contains (Repo.names faults) "FiveEntitiesPerGroup" "overflow refused"
+
+              // (b) Duplicate column names bypassing MinColumns.
+              let dupColCall =
+                  JObj
+                      [ "seed", JInt 7
+                        "roles", JObj [ "id", JStr "entity"; "features", JArr [ JStr "item1"; JStr "item1" ] ] ]
+
+              match Validator.validate k profile dupColCall with
+              | Ok _ -> failtest "duplicate columns bypassed MinColumns"
+              | Error faults -> Expect.contains (Repo.names faults) "TwoItems" "duplicate columns refused"
+
+              // (c) Duplicate JObj keys in arguments and roles.
+              let dupArgCall = JObj [ "seed", JInt 7; "seed", JInt 8; "roles", validRoles ]
+
+              match Validator.validate k profile dupArgCall with
+              | Ok _ -> failtest "duplicate argument key admitted"
+              | Error faults -> Expect.contains (Repo.names faults) "Malformed" "duplicate arg key refused"
+
+              let dupRolesKeyCall =
+                  JObj [ "seed", JInt 7; "roles", validRoles; "roles", validRoles ]
+
+              match Validator.validate k profile dupRolesKeyCall with
+              | Ok _ -> failtest "duplicate roles key admitted"
+              | Error faults -> Expect.contains (Repo.names faults) "Malformed" "duplicate roles key refused"
+
+              let dupRoleEntryCall =
+                  JObj
+                      [ "seed", JInt 7
+                        "roles",
+                        JObj
+                            [ "id", JStr "entity"
+                              "id", JStr "entity"
+                              "features", JArr [ JStr "item1"; JStr "item2" ] ] ]
+
+              match Validator.validate k profile dupRoleEntryCall with
+              | Ok _ -> failtest "duplicate role entry admitted"
+              | Error faults -> Expect.contains (Repo.names faults) "Malformed" "duplicate role entry refused"
+
+              // (d) Defaulted parameter bypassing Choice.Judgement.
+              let defaultedK =
+                  { k with
+                      Signature =
+                          { k.Signature with
+                              Parameters =
+                                  k.Signature.Parameters
+                                  |> List.map (fun p ->
+                                      if p.Name = "k" then
+                                          { p with
+                                              Default = Some(DefaultValue.Integer 3) }
+                                      else
+                                          p) } }
+
+              let omittedKCall = JObj [ "seed", JInt 7; "roles", validRoles ]
+
+              match Validator.validate defaultedK profile omittedKCall with
+              | Ok _ -> failtest "defaulted parameter bypassed Choice.Judgement"
+              | Error faults ->
+                  Expect.contains (Repo.names faults) "KChosenWithoutExploration" "defaulted judgement refused"
+          }
+
+          test "Validator and ResultEnvelope refuse invalid data profiles and duplicate run outputs" {
+              let k = Repo.kmeans ()
+
+              let validCall =
+                  JObj
+                      [ "seed", JInt 7
+                        "roles", JObj [ "id", JStr "entity"; "features", JArr [ JStr "item1"; JStr "item2" ] ] ]
+
+              let negRows =
+                  { Rows = -1
+                    Columns =
+                      [ { Name = "entity"
+                          Level = Level.Nominal
+                          MissingPercent = 0 }
+                        { Name = "item1"
+                          Level = Level.Numeric
+                          MissingPercent = 0 }
+                        { Name = "item2"
+                          Level = Level.Numeric
+                          MissingPercent = 0 } ] }
+
+              match Validator.decodeProfile "data" (Validator.encodeProfile negRows) with
+              | Ok _ -> failtest "negative rows decoded"
+              | Error faults -> Expect.contains (Repo.names faults) "Malformed" "negative rows refused at decode"
+
+              match Validator.validate k negRows validCall with
+              | Ok _ -> failtest "negative rows validated"
+              | Error faults -> Expect.contains (Repo.names faults) "Malformed" "negative rows refused at validate"
+
+              let badMissing =
+                  { negRows with
+                      Rows = 15
+                      Columns =
+                          [ { Name = "entity"
+                              Level = Level.Nominal
+                              MissingPercent = 101 }
+                            { Name = "item1"
+                              Level = Level.Numeric
+                              MissingPercent = 0 }
+                            { Name = "item2"
+                              Level = Level.Numeric
+                              MissingPercent = 0 } ] }
+
+              match Validator.decodeProfile "data" (Validator.encodeProfile badMissing) with
+              | Ok _ -> failtest "missingPercent > 100 decoded"
+              | Error faults -> Expect.contains (Repo.names faults) "Malformed" "missingPercent > 100 refused"
+
+              let dupColProfile =
+                  { negRows with
+                      Rows = 15
+                      Columns =
+                          [ { Name = "entity"
+                              Level = Level.Nominal
+                              MissingPercent = 0 }
+                            { Name = "item1"
+                              Level = Level.Numeric
+                              MissingPercent = 0 }
+                            { Name = "item1"
+                              Level = Level.Numeric
+                              MissingPercent = 0 } ] }
+
+              match Validator.decodeProfile "data" (Validator.encodeProfile dupColProfile) with
+              | Ok _ -> failtest "duplicate profile column decoded"
+              | Error faults -> Expect.contains (Repo.names faults) "Malformed" "duplicate profile column refused"
+
+              let runJson = Repo.readText (Path.Combine(Repo.corpus, "kmeans", "run.json"))
+
+              let baseRun =
+                  match Wire.read runJson with
+                  | Ok v -> ResultEnvelope.decodeRun v |> Repo.ok "run"
+                  | Error e -> failwith e
+
+              let dupTablesRun =
+                  { baseRun with
+                      Tables = baseRun.Tables @ [ baseRun.Tables.Head ] }
+
+              match ResultEnvelope.generate k dupTablesRun with
+              | Ok _ -> failtest "duplicate table names admitted"
+              | Error faults -> Expect.contains (Repo.names faults) "EnvelopeInvalid" "duplicate table names refused"
+
+              let dupDiagsRun =
+                  { baseRun with
+                      Diagnostics = baseRun.Diagnostics @ [ baseRun.Diagnostics.Head ] }
+
+              match ResultEnvelope.generate k dupDiagsRun with
+              | Ok _ -> failtest "duplicate diagnostic names admitted"
+              | Error faults ->
+                  Expect.contains (Repo.names faults) "EnvelopeInvalid" "duplicate diagnostic names refused"
           } ]

@@ -4,5 +4,6 @@
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Fuaran.MethodCards.Tests/Fuaran.MethodCards.Tests.fsproj" />
+    <Project Path="tests/Fuaran.MethodCards.FableParity/Fuaran.MethodCards.FableParity.fsproj" />
   </Folder>
 </Solution>

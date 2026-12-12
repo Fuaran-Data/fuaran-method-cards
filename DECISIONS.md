@@ -3,6 +3,35 @@
 Design decisions that shaped `Fuaran.MethodCards`, newest first, with the reasoning that would have
 to change for them to be revisited.
 
+## 2026-12-12 — D7: validator and rule hardening, and Fable/Node execution parity
+
+**Validator, rule, codec and envelope hardening.** Six soundness gaps in validation and rule checking
+are closed without changing the wire format, schemas or corpus artefacts:
+
+- `Check.MinRowsPer` multiplies factor and argument value in `int64` so a large integer argument
+  cannot overflow 32-bit multiplication and bypass a row floor.
+- `Check.MinColumns` counts distinct column names so repeating one column name cannot satisfy a
+  multi-column floor.
+- `Validator` checks for duplicate object keys in both top-level call arguments (including `roles`)
+  and role bindings, refusing them as `Malformed` rather than silently taking the first entry.
+- `Choice.Judgement` evaluates against resolved arguments (including defaults) as well as explicitly
+  passed arguments, so a defaulted judgement parameter cannot bypass its evidence requirement;
+  `Rules.check` forbids `parameter = evidence`.
+- `Rules.check` rejects unclosed or nested `{` in interpretation templates so figures cannot hide
+  behind an unclosed brace.
+- `CardCodec.decodeParameter` rejects empty-string defaults (`""`), matching `minLength: 1` in
+  `schemas/v1/signature.schema.json`; `Rules.check` refuses mismatched `ParameterType`/`DefaultValue`
+  kinds and empty string defaults for cards constructed directly in F#.
+- `Validator.decodeProfile` and `Validator.validate` enforce non-negative row counts,
+  `0 <= missingPercent <= 100`, non-empty column names, and unique column names;
+  `ResultEnvelope.checkRun` refuses duplicate table and diagnostic names.
+
+**Fable/Node execution parity in the gate.** Superseding D6's note that the Fable leg compiled
+without executing, `run.ps1` now removes `fable-out/` before every Fable pass, compiles the
+`Fuaran.MethodCards.FableParity` suite (which references the library), and executes the generated
+ESM bundle under `node`. Every gate pass now verifies corpus byte-equality and all hardening
+invariants on both .NET and JavaScript.
+
 ## 2026-12-02 — D6: the normative text, the hash through the public content address, the four generators, and binding by citation
 
 **The specification.** `METHOD_CARD.md` states the card in eight parts with their encodings, under the

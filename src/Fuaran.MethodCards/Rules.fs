@@ -172,7 +172,13 @@ module Rules =
                       yield
                           invalid
                               "card.applicability.choice.evidence"
-                              ("'" + e + "' is not an optional string argument of the card") ]
+                              ("'" + e + "' is not an optional string argument of the card")
+
+                  if p = e then
+                      yield
+                          invalid
+                              "card.applicability.choice.evidence"
+                              "the evidence argument must be distinct from the judgement parameter" ]
 
         let parameters =
             s.Parameters
@@ -198,20 +204,27 @@ module Rules =
                           | _ -> ()
                   | _ -> ()
                   match p.Type, p.Default with
-                  | ParameterType.Integer(lo, hi), Some(DefaultValue.Integer d) when
-                      (lo |> Option.exists (fun lo -> d < lo))
-                      || (hi |> Option.exists (fun hi -> d > hi))
-                      ->
-                      invalid (at + ".default") "the default is outside the admissible range"
-                  | ParameterType.Number(lo, hi), Some(DefaultValue.Number d) when
-                      not (finite d)
-                      || (lo |> Option.exists (fun lo -> d < lo))
-                      || (hi |> Option.exists (fun hi -> d > hi))
-                      ->
-                      invalid (at + ".default") "the default is outside the admissible range"
-                  | ParameterType.String(_ :: _ as xs), Some(DefaultValue.String d) when not (List.contains d xs) ->
-                      invalid (at + ".default") "the default is not one of the admissible values"
-                  | _ -> () ])
+                  | _, None -> ()
+                  | ParameterType.Integer(lo, hi), Some(DefaultValue.Integer d) ->
+                      if
+                          (lo |> Option.exists (fun lo -> d < lo))
+                          || (hi |> Option.exists (fun hi -> d > hi))
+                      then
+                          invalid (at + ".default") "the default is outside the admissible range"
+                  | ParameterType.Number(lo, hi), Some(DefaultValue.Number d) ->
+                      if
+                          not (finite d)
+                          || (lo |> Option.exists (fun lo -> d < lo))
+                          || (hi |> Option.exists (fun hi -> d > hi))
+                      then
+                          invalid (at + ".default") "the default is outside the admissible range"
+                  | ParameterType.Boolean, Some(DefaultValue.Boolean _) -> ()
+                  | ParameterType.String xs, Some(DefaultValue.String d) ->
+                      if d.Length = 0 then
+                          invalid (at + ".default") "a string default cannot be empty"
+                      elif not xs.IsEmpty && not (List.contains d xs) then
+                          invalid (at + ".default") "the default is not one of the admissible values"
+                  | _, Some _ -> invalid (at + ".default") "the default does not match the argument's type" ])
             |> List.concat
 
         let signature =
@@ -282,29 +295,51 @@ module Rules =
             @ (card.Outputs.Diagnostics |> List.map (fun d -> d.Name))
             @ (card.Outputs.Tables |> List.map (fun t -> t.Name))
 
+        // An unclosed '{' (or nested '{' inside a slot) is malformed and must not swallow text.
+        let hasUnclosedSlot (template: string) =
+            let rec scan (i: int) (inSlot: bool) =
+                if i >= template.Length then
+                    inSlot
+                else
+                    match template.[i] with
+                    | '{' -> if inSlot then true else scan (i + 1) true
+                    | '}' -> if not inSlot then false else scan (i + 1) false
+                    | _ -> scan (i + 1) inSlot
+
+            scan 0 false
+
         // A template's figures come from the result through its slots, never from the text itself.
         let figureOutsideSlots (template: string) =
-            let rec scan (i: int) (inSlot: bool) =
+            let rec scan (i: int) =
                 if i >= template.Length then
                     false
                 else
                     match template.[i] with
-                    | '{' -> scan (i + 1) true
-                    | '}' -> scan (i + 1) false
-                    | c when isDigit c && not inSlot -> true
-                    | _ -> scan (i + 1) inSlot
+                    | '{' ->
+                        match template.IndexOf('}', i + 1) with
+                        | -1 -> scan (i + 1)
+                        | c ->
+                            match template.IndexOf('{', i + 1) with
+                            | n when n <> -1 && n < c -> scan (i + 1)
+                            | _ -> scan (c + 1)
+                    | c when isDigit c -> true
+                    | _ -> scan (i + 1)
 
-            scan 0 false
+            scan 0
 
         let interpretation =
             card.Interpretation.Say
             |> List.mapi (fun n t ->
                 let at = "card.interpretation.say[" + string n + "]"
 
-                (slots t
-                 |> List.filter (fun x -> not (List.contains x names))
-                 |> List.map (fun x ->
-                     invalid at ("the slot '{" + x + "}' names no parameter, diagnostic or table of the card")))
+                (if hasUnclosedSlot t then
+                     [ invalid at "a template contains an unclosed slot '{'" ]
+                 else
+                     [])
+                @ (slots t
+                   |> List.filter (fun x -> not (List.contains x names))
+                   |> List.map (fun x ->
+                       invalid at ("the slot '{" + x + "}' names no parameter, diagnostic or table of the card")))
                 @ (if figureOutsideSlots t then
                        [ invalid at "a template carries no figure of its own: a number enters through a slot" ]
                    else

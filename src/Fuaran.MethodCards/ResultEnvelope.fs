@@ -200,6 +200,17 @@ module ResultEnvelope =
 
               if not (finite d.Value) then
                   yield invalid (at + ".value") "a diagnostic's value is a finite number"
+          yield!
+              run.Tables
+              |> List.countBy (fun t -> t.Name)
+              |> List.filter (fun (_, n) -> n > 1)
+              |> List.map (fun (name, _) -> invalid "run.tables" ("table '" + name + "' appears more than once"))
+          yield!
+              run.Diagnostics
+              |> List.countBy (fun d -> d.Name)
+              |> List.filter (fun (_, n) -> n > 1)
+              |> List.map (fun (name, _) ->
+                  invalid "run.diagnostics" ("diagnostic '" + name + "' appears more than once"))
           for n, w in List.indexed run.Warnings do
               if not (List.contains w o.Warnings) then
                   yield invalid ("run.warnings[" + string n + "]") "the card declares no such warning" ]

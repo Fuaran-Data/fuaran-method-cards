@@ -1,4 +1,4 @@
-# fuaran-method-cards — "drop into the repo, run one command, the thing works".
+﻿# fuaran-method-cards — "drop into the repo, run one command, the thing works".
 #
 # Stages: tool restore -> Fantomas -> build -> the Expecto suite (which holds the schema validation and
 # the corpus byte-equality) -> the Fable leg (the library compiled for a browser host) -> the
@@ -28,8 +28,8 @@ Set-Location $PSScriptRoot
 $global:LASTEXITCODE = 0
 
 $solution = 'Fuaran.MethodCards.slnx'
-$library = 'src/Fuaran.MethodCards/Fuaran.MethodCards.fsproj'
 $testProject = 'tests/Fuaran.MethodCards.Tests'
+$fableParityProject = 'tests/Fuaran.MethodCards.FableParity/Fuaran.MethodCards.FableParity.fsproj'
 
 dotnet tool restore
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
@@ -60,9 +60,17 @@ if (-not $SkipTests) {
 
 $global:LASTEXITCODE = 0
 if (-not $SkipFable) {
-    # The prompt fragment and the validator run in a browser host, so the library must compile under
-    # Fable. The output goes to an ignored directory and is checked, never kept.
-    dotnet fable $library -o fable-out --noCache
+    # The prompt fragment and the validator run in a browser host, so the library and its parity
+    # suite must compile under Fable and execute cleanly under Node. The output goes to an ignored
+    # directory that is cleaned before every pass and never kept.
+    if (Test-Path 'fable-out') {
+        Remove-Item -Recurse -Force 'fable-out'
+    }
+    dotnet fable $fableParityProject -o fable-out --noCache
+    if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+    Set-Content -Path (Join-Path 'fable-out' 'package.json') -Value '{"type":"module"}' -Encoding utf8
+    node (Join-Path 'fable-out' 'Program.js')
     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 }
 

@@ -489,7 +489,7 @@ module CardCodec =
                         | ParameterType.Integer _, JInt i -> Ok(DefaultValue.Integer i)
                         | ParameterType.Number _, (JInt _ | JFloat _) -> asFloat a d |> Result.map DefaultValue.Number
                         | ParameterType.Boolean, JBool b -> Ok(DefaultValue.Boolean b)
-                        | ParameterType.String _, JStr s -> Ok(DefaultValue.String s)
+                        | ParameterType.String _, JStr _ -> asString a d |> Result.map DefaultValue.String
                         | _ -> Error [ fault a ("the default is not a " + typeName t) ])
 
             match gather [ errorsOf n; errorsOf meaning; errorsOf req; errorsOf typ; errorsOf def ] with
