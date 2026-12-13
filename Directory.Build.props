@@ -4,11 +4,12 @@
     <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
     <WarnOn>3390;$(WarnOn)</WarnOn>
     <!-- 0.1.0 was the draft slot opened at the repository's cut (DECISIONS.md D1), released by the
-         `v0.1.0` tag (D4). 0.1.1: the dependency floors move to the Core 0.47.1 line (D8); the surface
-         guard measures no change to the public surface and the corpus is byte-identical, so the patch.
+         `v0.1.0` tag (D4). 0.2.0: the dependency floors move to the Core 0.47.1 line (D8). The public
+         surface is unchanged and no card address moves, but the release is breaking by its dependency
+         floors alone, so the minor.
          0.x posture: the public surface may still move, and a change to it advances this number in the
          same commit. -->
-    <Version>0.1.1</Version>
+    <Version>0.2.0</Version>
     <Authors>Andrew J. Willshire</Authors>
     <Company>Diametrical Ltd</Company>
     <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>

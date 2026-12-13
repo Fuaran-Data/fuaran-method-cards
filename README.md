@@ -25,7 +25,8 @@ and nothing else. Apache-2.0.
 
 The normative text ([METHOD_CARD.md](METHOD_CARD.md)), the schemas under `schemas/v1/`, the library's
 card type, codec, hash and four generators, and the corpus under `card-fixtures/` are in. `0.1.0` is
-released; the next version is `0.1.1`, on the dependency floors above ([STABILITY.md](STABILITY.md)).
+released; the next version is `0.2.0`, on the dependency floors above, breaking by those floors alone
+([STABILITY.md](STABILITY.md)).
 
 ## Using it
 
