@@ -18,15 +18,14 @@ its **call validator** and its **result envelope**. No card, no tool.
 
 F# 10 / .NET 10, Fable-clean: the prompt fragment and the validator run in a browser host. The library
 takes `FSharp.Core`, `Fable.Core`, the public wire and content-address packages (`Fuaran.Core.Wire`,
-`Fuaran.Core.ContentAddress`) and the public Fact package (`Fuaran.Facts`), and nothing else.
-Apache-2.0.
+`Fuaran.Core.ContentAddress`, from 0.47.1) and the public Fact package (`Fuaran.Facts`, from 0.4.2),
+and nothing else. Apache-2.0.
 
 ## Status
 
 The normative text ([METHOD_CARD.md](METHOD_CARD.md)), the schemas under `schemas/v1/`, the library's
-card type, codec, hash and four generators, and the corpus under `card-fixtures/` are in. The first
-version is the draft slot `0.1.0`; nothing is published until a `v*` tag is pushed
-([STABILITY.md](STABILITY.md)).
+card type, codec, hash and four generators, and the corpus under `card-fixtures/` are in. `0.1.0` is
+released; the next version is `0.1.1`, on the dependency floors above ([STABILITY.md](STABILITY.md)).
 
 ## Using it
 

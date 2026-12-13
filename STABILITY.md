@@ -1,10 +1,20 @@
 # Fuaran.MethodCards — API stability
 
-**Status:** the `0.x` line, unreleased. The first version is the draft slot `0.1.0`, single-sourced
-from `<Version>` in `Directory.Build.props`. The normative text, the schemas, the library's card type,
-codec, hash and four generators, and the corpus are in (DECISIONS.md D6); the slot is released by a
-`v0.1.0` tag, an act taken once the nuget.org Trusted Publishing policy is registered (DECISIONS.md D4).
-Nothing has been published.
+**Status:** the `0.x` line. The version is single-sourced from `<Version>` in `Directory.Build.props`.
+The normative text, the schemas, the library's card type, codec, hash and four generators, and the corpus
+are in (DECISIONS.md D6); `0.1.0` was released by the `v0.1.0` tag and nuget.org serves it
+(DECISIONS.md D4). The next version is `0.1.1`, the dependency floors below (DECISIONS.md D8).
+
+## Dependency floors
+
+| Package | Floor | Property |
+|---|---|---|
+| `Fuaran.Core.Wire`, `Fuaran.Core.ContentAddress` | 0.47.1 | `FuaranCoreVersion` |
+| `Fuaran.Facts` | 0.4.2 (built on Core 0.47.1) | `FuaranFactsVersion` |
+
+`0.1.0` was built on Core 0.46.0 and Fact 0.3.0. The move to the floors above changes no address: every
+card hash and parameter hash in `card-fixtures/` is byte-identical on both (DECISIONS.md D8), so a stored
+address stays valid.
 
 ## The public surface
 

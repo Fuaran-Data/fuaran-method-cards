@@ -3,11 +3,12 @@
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
     <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
     <WarnOn>3390;$(WarnOn)</WarnOn>
-    <!-- 0.1.0: the draft slot opened at the repository's cut (DECISIONS.md D1, STABILITY.md). Nothing is
-         published until the normative text, the schemas, the library and the corpus are in and a `v*`
-         tag is pushed (D4). 0.x posture: the public surface may still move, and a change to it advances
-         this number in the same commit. -->
-    <Version>0.1.0</Version>
+    <!-- 0.1.0 was the draft slot opened at the repository's cut (DECISIONS.md D1), released by the
+         `v0.1.0` tag (D4). 0.1.1: the dependency floors move to the Core 0.47.1 line (D8); the surface
+         guard measures no change to the public surface and the corpus is byte-identical, so the patch.
+         0.x posture: the public surface may still move, and a change to it advances this number in the
+         same commit. -->
+    <Version>0.1.1</Version>
     <Authors>Andrew J. Willshire</Authors>
     <Company>Diametrical Ltd</Company>
     <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
@@ -18,7 +19,7 @@
     <RepositoryType>git</RepositoryType>
     <!-- One version property per producing repository (DECISIONS.md D6): the public spine packages move
          together, and the Fact package on its own line. Each is a version nuget.org serves. -->
-    <FuaranCoreVersion>0.46.0</FuaranCoreVersion>
-    <FuaranFactsVersion>0.3.0</FuaranFactsVersion>
+    <FuaranCoreVersion>0.47.1</FuaranCoreVersion>
+    <FuaranFactsVersion>0.4.2</FuaranFactsVersion>
   </PropertyGroup>
 </Project>
