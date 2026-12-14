@@ -85,6 +85,9 @@ $carriedHistory = @(
     @{ Commit = 'c3644d37c'; Id = 'phase-ref'
         Reason = 'already-published merge commit message predating the phase-ref rule; a pushed message is not rewritten'
     }
+    @{ Commit = '88234e80f'; Id = 'phase-ref'
+        Reason = 'already-published commit message on main; a pushed message is not rewritten'
+    }
 )
 
 function Find-Hits([string] $where, [string[]] $lines) {
