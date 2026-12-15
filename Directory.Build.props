@@ -4,12 +4,13 @@
     <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
     <WarnOn>3390;$(WarnOn)</WarnOn>
     <!-- 0.1.0 was the draft slot opened at the repository's cut (DECISIONS.md D1), released by the
-         `v0.1.0` tag (D4). 0.2.0: the dependency floors move to the Core 0.47.1 line (D8). The public
-         surface is unchanged and no card address moves, but the release is breaking by its dependency
-         floors alone, so the minor.
+         `v0.1.0` tag (D4). 0.2.0, released by the `v0.2.0` tag, moved the floors to the Core 0.47.1
+         line (D8). 0.3.0: the floors move to the Core 0.48.0 line (D9). The public surface is unchanged
+         and no card address moves, but the release is breaking by its dependency floors alone, so the
+         minor, as 0.2.0 was.
          0.x posture: the public surface may still move, and a change to it advances this number in the
          same commit. -->
-    <Version>0.2.0</Version>
+    <Version>0.3.0</Version>
     <Authors>Andrew J. Willshire</Authors>
     <Company>Diametrical Ltd</Company>
     <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
@@ -20,7 +21,7 @@
     <RepositoryType>git</RepositoryType>
     <!-- One version property per producing repository (DECISIONS.md D6): the public spine packages move
          together, and the Fact package on its own line. Each is a version nuget.org serves. -->
-    <FuaranCoreVersion>0.47.1</FuaranCoreVersion>
-    <FuaranFactsVersion>0.4.2</FuaranFactsVersion>
+    <FuaranCoreVersion>0.48.0</FuaranCoreVersion>
+    <FuaranFactsVersion>0.5.0</FuaranFactsVersion>
   </PropertyGroup>
 </Project>
