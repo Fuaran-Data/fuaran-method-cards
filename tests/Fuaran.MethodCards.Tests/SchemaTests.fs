@@ -134,4 +134,20 @@ let tests =
                   | Ok _ -> failtest $"the codec admits {what}"
                   | Error faults ->
                       Expect.all faults (fun f -> f.Name = "Malformed") $"the codec refuses {what} as Malformed"
+          }
+
+          test "a string ending in a newline is refused by a pattern ending in a closing dollar, as ECMA-262 reads it" {
+              let schema =
+                  JsonDocument.Parse("""{ "type": "string", "pattern": "^[a-z]+$" }""").RootElement
+
+              let family =
+                  { JsonSchema.Family.Directory = ""
+                    JsonSchema.Family.Docs = Map.ofList [ "s.schema.json", schema ] }
+
+              let check (text: string) =
+                  JsonSchema.validate family "s.schema.json" (JsonSerializer.Serialize text)
+
+              Expect.isEmpty (check "abc") "a plain match is admitted"
+              Expect.isNonEmpty (check "abc\n") "a final newline is no part of a match"
+              Expect.isNonEmpty (check "abc\ndef") "an inner newline is refused"
           } ]
