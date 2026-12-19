@@ -286,6 +286,8 @@ module ResultEnvelope =
                                   obj
                                       [ "rules", Some(strs i.Rules)
                                         "say", Some(strs i.Say)
-                                        "neverSay", Some(strs i.NeverSay) ]
+                                        "neverSay", Some(strs i.NeverSay)
+                                        "epistemicRung",
+                                        i.EpistemicRung |> Option.map (spell CardCodec.epistemicRungs >> JStr) ]
                               ) ]
                     )))

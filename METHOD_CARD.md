@@ -224,6 +224,7 @@ reads as the first band whose `atLeast` it reaches; a value below every band has
 | `rules` | how to read the outputs, one rule each |
 | `say` | templates of what may be said. A `{name}` slot names an argument, a diagnostic or a table of the card; a template carries no figure of its own, so every number reaches the reader from the result, through a slot |
 | `neverSay` | what must not be claimed |
+| `epistemicRung?` | optional epistemic ceiling of claims the method's outputs warrant, from the totally ordered lattice `observation` < `comparison` < `association` < `quasiExperimental` < `causal`. Omitted on wire when undeclared; an undeclared card resolves fail-safe to `observation` (never `causal`). When declared, Generator 4 carries `epistemicRung` inside the result envelope's `interpretation` block |
 
 ## 9. Presentation
 

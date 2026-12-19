@@ -321,6 +321,57 @@ let private runHardeningParity (corpusDir: string) =
         check "ResultEnvelope refuses duplicate diagnostics" (List.contains "EnvelopeInvalid" (namesOf faults))
     | Ok _ -> check "ResultEnvelope refuses duplicate diagnostics" false
 
+    // (i) EpistemicRung lattice ordering, fail-safe Observation default, codec/hash/envelope parity under Fable.
+    check
+        "unannotated card defaults fail-safe to Observation"
+        (card.Interpretation.EpistemicRung = None
+         && EpistemicRung.ofCard card = EpistemicRung.Observation)
+
+    check
+        "Association never authorizes Causal"
+        (not (EpistemicRung.allows EpistemicRung.Causal EpistemicRung.Association))
+
+    check
+        "meet of Association and Causal is Association"
+        (EpistemicRung.meet EpistemicRung.Association EpistemicRung.Causal = EpistemicRung.Association)
+
+    let baseCardHash = CardHash.ofCard card |> okOrFail "base card hash"
+
+    for idx, rung in List.indexed EpistemicRung.all do
+        check "EpistemicRung rank matches order" (EpistemicRung.rank rung = idx)
+
+        check "EpistemicRung wire round-trips" (EpistemicRung.tryParse (EpistemicRung.toWire rung) = Some rung)
+
+        let annotated =
+            { card with
+                Interpretation =
+                    { card.Interpretation with
+                        EpistemicRung = Some rung } }
+
+        let encoded = CardCodec.write annotated
+        let decoded = CardCodec.read encoded |> okOrFail "annotated card decode"
+        check "annotated card round-trips on Fable" (decoded = annotated)
+        let movedHash = CardHash.ofCard annotated |> okOrFail "annotated card hash"
+        check "declaring epistemicRung moves CardHash on Fable" (movedHash <> baseCardHash)
+        let env = ResultEnvelope.generate annotated baseRun |> okOrFail "annotated envelope"
+
+        let carriesRung =
+            match env with
+            | JObj ms ->
+                match ms |> List.tryFind (fun (k, _) -> k = "interpretation") with
+                | Some(_, JObj ims) -> List.contains ("epistemicRung", JStr(EpistemicRung.toWire rung)) ims
+                | _ -> false
+            | _ -> false
+
+        check "ResultEnvelope carries declared epistemicRung on Fable" carriesRung
+
+    let badRungJson =
+        (CardCodec.write card).Replace("\"neverSay\":", "\"epistemicRung\":\"speculative\",\"neverSay\":")
+
+    match CardCodec.read badRungJson with
+    | Error faults -> check "CardCodec refuses unknown epistemicRung on Fable" (namesOf faults = [ "Malformed" ])
+    | Ok _ -> check "CardCodec refuses unknown epistemicRung on Fable" false
+
 [<EntryPoint>]
 let main _ =
     runCorpusParity "card-fixtures"

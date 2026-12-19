@@ -47,6 +47,13 @@ module CardCodec =
           "nominal", Level.Nominal
           "binary", Level.Binary ]
 
+    let epistemicRungs =
+        [ "observation", EpistemicRung.Observation
+          "comparison", EpistemicRung.Comparison
+          "association", EpistemicRung.Association
+          "quasiExperimental", EpistemicRung.QuasiExperimental
+          "causal", EpistemicRung.Causal ]
+
     let roleName (r: Role) = spell roles r
     let levelName (l: Level) = spell levels l
 
@@ -214,7 +221,8 @@ module CardCodec =
         obj
             [ "rules", Some(strs i.Rules)
               "say", Some(strs i.Say)
-              "neverSay", Some(strs i.NeverSay) ]
+              "neverSay", Some(strs i.NeverSay)
+              "epistemicRung", i.EpistemicRung |> Option.map (spell epistemicRungs >> str) ]
 
     let encodePresentation (p: Presentation) : JVal =
         obj [ "blocks", Some(strs p.Blocks); "baseCard", p.BaseCard |> Option.map str ]
@@ -624,18 +632,20 @@ module CardCodec =
             | fs -> Error fs)
 
     let decodeInterpretation (at: string) (v: JVal) : Interpretation Read =
-        members at [ "rules"; "say"; "neverSay" ] v
+        members at [ "rules"; "say"; "neverSay"; "epistemicRung" ] v
         |> Result.bind (fun m ->
             let r = required at m "rules" |> Result.bind (listOf (at + ".rules") asString)
             let s = required at m "say" |> Result.bind (listOf (at + ".say") asString)
             let n = required at m "neverSay" |> Result.bind (listOf (at + ".neverSay") asString)
+            let er = optionMember at m "epistemicRung" (fun a -> closed a epistemicRungs)
 
-            match gather [ errorsOf r; errorsOf s; errorsOf n ] with
+            match gather [ errorsOf r; errorsOf s; errorsOf n; errorsOf er ] with
             | [] ->
                 Ok
                     { Rules = ok r
                       Say = ok s
-                      NeverSay = ok n }
+                      NeverSay = ok n
+                      EpistemicRung = ok er }
             | fs -> Error fs)
 
     let decodePresentation (at: string) (v: JVal) : Presentation Read =

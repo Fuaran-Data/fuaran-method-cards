@@ -215,6 +215,21 @@ type Outputs =
       Diagnostics: Diagnostic list
       Warnings: string list }
 
+/// The epistemic ceiling of claims a method's outputs warrant (§8):
+/// `Observation < Comparison < Association < QuasiExperimental < Causal`.
+[<RequireQualifiedAccess>]
+type EpistemicRung =
+    /// Direct description, tally, or arithmetic roll-up of observed quantities (`"observation"`).
+    | Observation
+    /// Cross-sectional or longitudinal difference, ratio, or share contrast without association or causal warrant (`"comparison"`).
+    | Comparison
+    /// Statistical co-movement, correlation, or predictive fit without quasi-experimental or causal identification (`"association"`).
+    | Association
+    /// Quasi-experimental design with stated identification assumptions (`"quasiExperimental"`).
+    | QuasiExperimental
+    /// Experimental or structural causal identification (`"causal"`).
+    | Causal
+
 /// Part 6: how the result is read (§8).
 type Interpretation =
     {
@@ -222,6 +237,8 @@ type Interpretation =
         /// What may be said: templates whose `{name}` slots name a diagnostic, a parameter or a table.
         Say: string list
         NeverSay: string list
+        /// Optional epistemic ceiling of claims the method warrants; when absent (`None`), resolves fail-safe to `EpistemicRung.Observation` (never `Causal`).
+        EpistemicRung: EpistemicRung option
     }
 
 /// Part 7: how the result is shown by default (§9).
@@ -256,3 +273,67 @@ type Refusal =
     { Name: string
       Remedy: string
       At: string }
+
+/// Total lattice operations and wire spellings for `EpistemicRung` (§8).
+[<RequireQualifiedAccess; CompilationRepresentation(CompilationRepresentationFlags.ModuleSuffix)>]
+module EpistemicRung =
+
+    /// Fail-safe default for a card that omits `epistemicRung`: `Observation`, never `Causal`.
+    let defaultRung = EpistemicRung.Observation
+
+    /// Monotone rank `0..4` (`Observation < Comparison < Association < QuasiExperimental < Causal`).
+    let rank (r: EpistemicRung) : int =
+        match r with
+        | EpistemicRung.Observation -> 0
+        | EpistemicRung.Comparison -> 1
+        | EpistemicRung.Association -> 2
+        | EpistemicRung.QuasiExperimental -> 3
+        | EpistemicRung.Causal -> 4
+
+    /// Every rung in ascending lattice order.
+    let all: EpistemicRung list =
+        [ EpistemicRung.Observation
+          EpistemicRung.Comparison
+          EpistemicRung.Association
+          EpistemicRung.QuasiExperimental
+          EpistemicRung.Causal ]
+
+    /// Canonical wire spelling shared with the Fact wire specification (`"observation"`, `"comparison"`, `"association"`, `"quasiExperimental"`, `"causal"`).
+    let toWire (r: EpistemicRung) : string =
+        match r with
+        | EpistemicRung.Observation -> "observation"
+        | EpistemicRung.Comparison -> "comparison"
+        | EpistemicRung.Association -> "association"
+        | EpistemicRung.QuasiExperimental -> "quasiExperimental"
+        | EpistemicRung.Causal -> "causal"
+
+    /// Parses a wire spelling to its `EpistemicRung`, or `None`.
+    let tryParse (text: string) : EpistemicRung option =
+        all |> List.tryFind (fun r -> toWire r = text)
+
+    /// Fail-safe resolution of an optional annotation: `None` resolves to `Observation` (never `Causal`).
+    let ofOption (opt: EpistemicRung option) : EpistemicRung =
+        match opt with
+        | Some r -> r
+        | None -> defaultRung
+
+    /// Lattice meet (`min` in rank order).
+    let meet (a: EpistemicRung) (b: EpistemicRung) : EpistemicRung = if rank a <= rank b then a else b
+
+    /// Lattice join (`max` in rank order).
+    let join (a: EpistemicRung) (b: EpistemicRung) : EpistemicRung = if rank a >= rank b then a else b
+
+    /// Greatest lower bound over a source set; empty resolves fail-safe to `Observation`.
+    let minOf (rungs: EpistemicRung list) : EpistemicRung =
+        match rungs with
+        | [] -> defaultRung
+        | head :: tail -> List.fold meet head tail
+
+    /// True iff `sourceCeiling` warrants a claim at `claimRung` (`rank claimRung <= rank sourceCeiling`).
+    let allows (claimRung: EpistemicRung) (sourceCeiling: EpistemicRung) : bool = rank claimRung <= rank sourceCeiling
+
+    /// Effective epistemic ceiling of `interpretation` (`Observation` when `EpistemicRung` is `None`).
+    let ofInterpretation (i: Interpretation) : EpistemicRung = ofOption i.EpistemicRung
+
+    /// Effective epistemic ceiling of `card` (`Observation` when `card.Interpretation.EpistemicRung` is `None`).
+    let ofCard (c: Card) : EpistemicRung = ofOption c.Interpretation.EpistemicRung

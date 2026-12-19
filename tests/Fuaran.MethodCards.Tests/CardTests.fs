@@ -505,4 +505,103 @@ let tests =
               | Ok _ -> failtest "duplicate diagnostic names admitted"
               | Error faults ->
                   Expect.contains (Repo.names faults) "EnvelopeInvalid" "duplicate diagnostic names refused"
+          }
+
+          test
+              "EpistemicRung forms a total lattice, defaults fail-safe to Observation on unannotated cards, and round-trips through codec, hash and envelope" {
+              Expect.equal
+                  EpistemicRung.all
+                  [ EpistemicRung.Observation
+                    EpistemicRung.Comparison
+                    EpistemicRung.Association
+                    EpistemicRung.QuasiExperimental
+                    EpistemicRung.Causal ]
+                  "ascending five-rung order"
+
+              Expect.equal
+                  (EpistemicRung.all |> List.map EpistemicRung.toWire)
+                  [ "observation"; "comparison"; "association"; "quasiExperimental"; "causal" ]
+                  "canonical wire tokens"
+
+              for i, a in List.indexed EpistemicRung.all do
+                  Expect.equal (EpistemicRung.rank a) i "rank matches ascending index"
+                  Expect.equal (EpistemicRung.tryParse (EpistemicRung.toWire a)) (Some a) "toWire/tryParse round-trip"
+
+                  for j, b in List.indexed EpistemicRung.all do
+                      Expect.equal (EpistemicRung.allows a b) (i <= j) "allows matches rank order"
+                      Expect.equal (EpistemicRung.meet a b) (if i <= j then a else b) "meet is rank minimum"
+                      Expect.equal (EpistemicRung.join a b) (if i >= j then a else b) "join is rank maximum"
+
+              Expect.isNone (EpistemicRung.tryParse "Causal") "wire tokens are case-sensitive"
+
+              Expect.equal
+                  (EpistemicRung.ofOption None)
+                  EpistemicRung.Observation
+                  "None defaults fail-safe to Observation"
+
+              Expect.notEqual (EpistemicRung.ofOption None) EpistemicRung.Causal "None never defaults to Causal"
+
+              Expect.equal
+                  (EpistemicRung.minOf [])
+                  EpistemicRung.Observation
+                  "empty minOf defaults fail-safe to Observation"
+
+              Expect.isFalse
+                  (EpistemicRung.allows EpistemicRung.Causal EpistemicRung.Association)
+                  "Association never authorizes Causal"
+
+              for dir in Repo.cardDirs () do
+                  let card = Repo.cardOf dir
+                  Expect.isNone card.Interpretation.EpistemicRung $"{Path.GetFileName dir} omits epistemicRung"
+
+                  Expect.equal
+                      (EpistemicRung.ofCard card)
+                      EpistemicRung.Observation
+                      $"{Path.GetFileName dir} resolves fail-safe to Observation"
+
+              let k = Repo.kmeans ()
+
+              let run =
+                  match Wire.read (Repo.readText (Path.Combine(Repo.corpus, "kmeans", "run.json"))) with
+                  | Ok v -> ResultEnvelope.decodeRun v |> Repo.ok "run"
+                  | Error e -> failwith e
+
+              let family = JsonSchema.load Repo.schemas
+              let baseHash = hashOf k
+
+              for rung in EpistemicRung.all do
+                  let annotated =
+                      { k with
+                          Interpretation =
+                              { k.Interpretation with
+                                  EpistemicRung = Some rung } }
+
+                  let wireText = CardCodec.write annotated
+
+                  Expect.isEmpty
+                      (JsonSchema.validate family "card.schema.json" wireText)
+                      "annotated card validates against schema"
+
+                  let decoded = CardCodec.read wireText |> Repo.ok "decoded annotated card"
+                  Expect.equal decoded annotated "annotated card round-trips"
+                  Expect.equal (EpistemicRung.ofCard decoded) rung "ofCard returns declared rung"
+                  Expect.notEqual (hashOf annotated) baseHash "declaring epistemicRung moves CardHash"
+
+                  let env = ResultEnvelope.generate annotated run |> Repo.ok "annotated envelope"
+                  let envText = Wire.writeFile env |> Result.defaultWith failwith
+
+                  Expect.isEmpty
+                      (JsonSchema.validate family "result-envelope.schema.json" envText)
+                      "annotated result envelope validates against schema"
+
+                  match env with
+                  | JObj ms ->
+                      match ms |> List.find (fun (name, _) -> name = "interpretation") |> snd with
+                      | JObj ims ->
+                          Expect.contains
+                              ims
+                              ("epistemicRung", JStr(EpistemicRung.toWire rung))
+                              "result envelope carries declared epistemicRung"
+                      | _ -> failtest "envelope interpretation is not an object"
+                  | _ -> failtest "envelope is not an object"
           } ]

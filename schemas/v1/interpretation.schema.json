@@ -25,6 +25,15 @@
         "type": "string",
         "minLength": 1
       }
+    },
+    "epistemicRung": {
+      "enum": [
+        "observation",
+        "comparison",
+        "association",
+        "quasiExperimental",
+        "causal"
+      ]
     }
   },
   "required": [

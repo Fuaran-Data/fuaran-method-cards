@@ -3,6 +3,33 @@
 Design decisions that shaped `Fuaran.MethodCards`, newest first, with the reasoning that would have
 to change for them to be revisited.
 
+## 2026-12-19 — D10: `EpistemicRung` lattice on `Interpretation`, fail-safe `Observation` default, and Fact floor 0.6.0; `0.4.0`
+
+**Why the ceiling belongs in Part 6 (`Interpretation`).** A method card already separates how a method is
+called (`Signature`) and what numbers it emits (`Outputs`) from what its results warrant saying
+(`Interpretation`: `rules`, `say`, `neverSay`). Downstream claim verifiers need a machine-checkable upper
+bound on the strength of prose claims a method's outputs can support so that associative or descriptive
+outputs cannot be narrated with causal verbs. Adding the five-rung totally ordered lattice
+`EpistemicRung = Observation | Comparison | Association | QuasiExperimental | Causal` (wire tokens
+`"observation"`, `"comparison"`, `"association"`, `"quasiExperimental"`, `"causal"`, aligned byte-for-byte
+with the Fact wire specification's `EpistemicRung` tokens) as an optional `epistemicRung` member on
+`Interpretation` places that ceiling beside `say` and `neverSay` without introducing a ninth card part or a
+circular package dependency.
+
+**Fail-safe `Observation` default and preserved card hashes.** `Interpretation.EpistemicRung` is optional
+(`EpistemicRung option`). When `None`, `CardCodec.encodeInterpretation` and `ResultEnvelope.generate` omit
+`"epistemicRung"` on wire, keeping every existing `card.json`, `envelope.json` and `CardHash` in
+`card-fixtures/` byte-identical. `EpistemicRung.ofOption`, `EpistemicRung.ofInterpretation` and
+`EpistemicRung.ofCard` resolve `None` fail-safe to `EpistemicRung.Observation` — never `Causal` — so an
+unannotated legacy card cannot silently authorize comparative, associative, quasi-experimental or causal
+claims. When `Some rung` is declared, it enters canonical `card.json` (moving `CardHash`, as any change to
+what a card warrants should) and propagates into the `interpretation` object of `ResultEnvelope.generate`,
+validated by `schemas/v1/interpretation.schema.json`.
+
+**Floor and version: `0.4.0`.** `FuaranFactsVersion` moves from `0.5.0` to `0.6.0` (built on the same
+`FuaranCoreVersion` `0.48.0`), and `<Version>` advances from the released `0.3.0` to `0.4.0` because
+`Interpretation` gains a record field in F# and `Fuaran.Facts` crosses a minor floor on the `0.x` line.
+
 ## 2026-12-15 — D9: the floors move to Core 0.48.0 and Fact 0.5.0; no address moves
 
 **The floors.** `FuaranCoreVersion` moves from 0.47.1 to 0.48.0 (`Fuaran.Core.Wire`,

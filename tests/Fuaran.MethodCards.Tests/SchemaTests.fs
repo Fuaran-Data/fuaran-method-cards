@@ -123,7 +123,9 @@ let tests =
                     mutate text (setAt [ "signature"; "parameters"; "0"; "type" ] (Nodes.JsonValue.Create "date"))
                     "an integer bound on a boolean",
                     mutate text (setAt [ "signature"; "parameters"; "4"; "minimum" ] (Nodes.JsonValue.Create 1))
-                    "an empty summary", mutate text (setAt [ "meaning"; "summary" ] (Nodes.JsonValue.Create "")) ]
+                    "an empty summary", mutate text (setAt [ "meaning"; "summary" ] (Nodes.JsonValue.Create ""))
+                    "an unknown epistemic rung",
+                    mutate text (setAt [ "interpretation"; "epistemicRung" ] (Nodes.JsonValue.Create "speculative")) ]
 
               Expect.isEmpty (JsonSchema.validate family "card.schema.json" text) "the unbroken card validates"
 
