@@ -6,11 +6,12 @@
     <!-- 0.1.0 was the draft slot opened at the repository's cut (DECISIONS.md D1), released by the
          `v0.1.0` tag (D4). 0.2.0, released by the `v0.2.0` tag, moved the floors to the Core 0.47.1
          line (D8). 0.3.0, released by the `v0.3.0` tag, moved the floors to Core 0.48.0 and Fact 0.5.0
-         (D9). 0.4.0 adds the optional `EpistemicRung` lattice on `Interpretation` and raises the Fact
-         floor to 0.6.0 (D10).
+         (D9). 0.4.0, released by the `v0.4.0` tag, added the optional `EpistemicRung` lattice on
+         `Interpretation` and raised the Fact floor to 0.6.0 (D10). 0.5.0 moves the Core floor to
+         0.49.2 (D11).
          0.x posture: the public surface may still move, and a change to it advances this number in the
          same commit. -->
-    <Version>0.4.0</Version>
+    <Version>0.5.0</Version>
     <Authors>Andrew J. Willshire</Authors>
     <Company>Diametrical Ltd</Company>
     <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
@@ -21,7 +22,7 @@
     <RepositoryType>git</RepositoryType>
     <!-- One version property per producing repository (DECISIONS.md D6): the public spine packages move
          together, and the Fact package on its own line. Each is a version nuget.org serves. -->
-    <FuaranCoreVersion>0.48.0</FuaranCoreVersion>
+    <FuaranCoreVersion>0.49.2</FuaranCoreVersion>
     <FuaranFactsVersion>0.6.0</FuaranFactsVersion>
   </PropertyGroup>
 </Project>

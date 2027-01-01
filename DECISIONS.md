@@ -3,6 +3,38 @@
 Design decisions that shaped `Fuaran.MethodCards`, newest first, with the reasoning that would have
 to change for them to be revisited.
 
+## 2027-01-01 — D11: the floor moves to Core 0.49.2, and the Fact floor stays; no address moves
+
+**The floor.** `FuaranCoreVersion` moves from 0.48.0 to 0.49.2 (`Fuaran.Core.Wire`,
+`Fuaran.Core.ContentAddress`), served by nuget.org, through its one property, as D6 set out. No source
+changes: the library and its suites compile unchanged against the raised pin.
+
+**`FuaranFactsVersion` stays at 0.6.0, and the restore graph holds one package at 0.48.0.** D8 and D9
+moved the two floors together, so that every restore graph held one `Fuaran.Core` version. No Fact release
+is built on Core 0.49.2: 0.6.0 and 0.7.0 both depend on the Core text and unit packages at 0.48.0. The wire
+package depends on the text package at its own version, so text resolves to 0.49.2; only
+`Fuaran.Core.Unit`, which nothing but the Fact package brings, stays at 0.48.0. That is safe here: the unit
+package's source is identical at the two tags, and the build, the suite and the Fable parity suite pass
+over the mixed graph. Waiting for a Fact release would buy one version number and no behaviour. A
+pin on the unit package here, which this library does not use, would be a dependency added to hide the
+mixture, so there is none. The next Fact release built on a later Core closes it.
+
+**No address moves.** Between Core `v0.48.0` and `v0.49.2` no public member of the wire or content-address
+packages moves, and none of the text, tree or unit packages below them. Three things change beneath that
+surface. SHA-256 is the platform's on .NET, where it was Core's own body; that body still answers under
+Fable, and Core holds the two to one answer. The guard before a canonical write walks a value once, where
+it walked it three times, and reports the same first fault. And malformed text with a bare word beginning
+with `n` that is not `null` is refused as a missing token, where it was refused as a null. The suite
+regenerates the corpus on the new pin and compares it byte for byte with the committed one, and every card
+hash and parameter hash stands; a stored address stays valid.
+
+**The version: `0.5.0`, breaking by the dependency floor alone, as D8's `0.2.0` and D9's `0.3.0` were.**
+`0.4.0` is released, so the change opens the next slot. The public surface is unchanged, but it names
+`Fuaran.Core.JVal`, and the floor crosses Core 0.49.0, a breaking minor on its own line. A consumer of
+`0.4.0` that pins Core below the new floor is refused at restore (NU1605), so the release is breaking, and
+through the `0.x` line a breaking change advances the minor. The migration is to raise the `Fuaran.Core.*`
+pins to 0.49.2 or later; `STABILITY.md` has the detail.
+
 ## 2026-12-19 — D10: `EpistemicRung` lattice on `Interpretation`, fail-safe `Observation` default, and Fact floor 0.6.0; `0.4.0`
 
 **Why the ceiling belongs in Part 6 (`Interpretation`).** A method card already separates how a method is
@@ -134,7 +166,8 @@ consumer** (D2 named them as the only admissible additions): `Fuaran.Core.Wire` 
 (`FuaranCoreVersion`); and `Fuaran.Facts` at 0.3.0 (`FuaranFactsVersion`), so that a result envelope's
 Fact projection is the Fact package's own `MethodRef.Computed` and `Evidence`, and a vintage is checked
 by its `InputHash.isContentHash`. Each pin is a version the registry serves; the Fact package depends on
-the same spine version. (D8 raises both floors, to 0.47.1 and 0.4.2; D9 to 0.48.0 and 0.5.0.)
+the same spine version. (D8 raises both floors, to 0.47.1 and 0.4.2; D9 to 0.48.0 and 0.5.0;
+D10 the Fact floor to 0.6.0, and D11 the spine floor to 0.49.2.)
 
 **Identity is shared with a routine registry by construction.** A card with `binding: routine` carries
 the registration's `(id, version, definitionHash)` as its identity part, read from the registration;
